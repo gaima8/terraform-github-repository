@@ -114,11 +114,16 @@ resource "github_actions_environment_variable" "this" {
 }
 
 resource "github_actions_environment_secret" "this" {
-  for_each = merge([for envName, env in var.environments : merge([for k, v in env.secrets : { ("${envName}:${k}") : {
-    environment = envName
-    key         = k
-    value       = v
-  } }]...)]...)
+  for_each = merge([
+    for envName, env in var.environments : {
+      for k, v in env.secrets : "${envName}:${k}" => {
+        environment = envName
+        key         = k
+        value       = v
+      }
+    }
+  ]...)
+
   depends_on  = [github_repository_environment.this]
   secret_name = each.value.key
   environment = each.value.environment
