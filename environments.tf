@@ -9,6 +9,7 @@ variable "environments" {
     branch_patterns     = optional(list(string), [])
     tag_patterns        = optional(list(string), [])
     variables           = optional(map(string), {})
+    secrets             = optional(map(string), {})
     wait_timer          = optional(number)
     prevent_self_review = optional(bool)
     can_admins_bypass   = optional(bool)
@@ -110,4 +111,17 @@ resource "github_actions_environment_variable" "this" {
   environment   = each.value.environment
   value         = each.value.value
   repository    = github_repository.repository.name
+}
+
+resource "github_actions_environment_secret" "this" {
+  for_each = merge([for envName, env in var.environments : merge([for k, v in env.secrets : { ("${envName}:${k}") : {
+    environment = envName
+    key         = k
+    value       = v
+  } }]...)]...)
+  depends_on  = [github_repository_environment.this]
+  secret_name = each.value.key
+  environment = each.value.environment
+  value       = each.value.value
+  repository  = github_repository.repository.name
 }
